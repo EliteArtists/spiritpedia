@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminClient } from '@/utils/supabaseAdmin';
-import { firstNameFrom, sendEmail, sendPractitionerWelcome } from '@/utils/email';
+import { firstNameFrom, sendApplicationReminder, sendEmail, sendPractitionerWelcome } from '@/utils/email';
+import { isIncomplete } from '@/utils/applicationState';
 import { sendOnce } from '@/utils/emailOnce';
 import { explorerDay4 } from '@/utils/emailTemplates';
 import { isExplorerForDay4, unsubscribeHeaders, unsubscribePageUrl } from '@/utils/unsubscribe';
@@ -24,6 +25,10 @@ export const dynamic = 'force-dynamic';
 //                 (/api/email/practitioner-welcome) goes a day after sign-up
 //                 to anyone who has neither claimed nor chosen by then. Also
 //                 catches a welcome whose send failed.
+//   Reminder    — D14, "Your Spiritpedia listing, whenever you're ready", 3
+//                 days after sign-up to a practitioner whose application is
+//                 still incomplete ("Skip for now"), not linked to a listing
+//                 and not unsubscribed (owner, 30 Nov 2026).
 //
 // Each is once per account (email_sends, migration 0025), so a missed or
 // repeated run sends nothing twice.
@@ -53,7 +58,7 @@ export async function GET(request) {
 
   const now = Date.now();
   const earliest = new Date(Math.max(now - LOOK_BACK_DAYS * DAY_MS, Date.parse(RECORDS_SINCE))).toISOString();
-  const tally = { day4_sent: 0, edition1_sent: 0, edition1_not_enough: 0, welcome_sent: 0, skipped: 0, errors: 0 };
+  const tally = { day4_sent: 0, edition1_sent: 0, edition1_not_enough: 0, welcome_sent: 0, reminder_sent: 0, skipped: 0, errors: 0 };
 
   const addressOf = async (id) => (await supabase.auth.admin.getUserById(id)).data?.user?.email || null;
   const alreadySent = async (kind, ids) => {
@@ -175,6 +180,45 @@ export async function GET(request) {
       else if (result.error) tally.errors += 1;
     } catch (err) {
       console.error(`[account-emails] welcome for ${profile.id} failed:`, err);
+      tally.errors += 1;
+    }
+  }
+
+  /* ── Finish your listing (D14) ── */
+  const { data: applicants, error: applicantError } = await supabase
+    .from('user_profiles')
+    .select('id, full_name, bio, modality, user_type, verification_status')
+    .eq('user_type', 'practitioner')
+    .eq('verification_status', 'pending')
+    .is('linked_healer_slug', null)
+    .is('linked_publisher_id', null)
+    .gte('created_at', earliest)
+    .lte('created_at', new Date(now - 3 * DAY_MS).toISOString());
+  if (applicantError) return NextResponse.json({ error: applicantError.message }, { status: 500 });
+
+  const unfinished = (applicants || []).filter(isIncomplete);
+  const reminded = await alreadySent('application_reminder', unfinished.map((p) => p.id));
+  for (const profile of unfinished) {
+    if (reminded.has(profile.id)) continue;
+    try {
+      const { data: prefs } = await supabase
+        .from('email_preferences')
+        .select('unsubscribed_at')
+        .eq('user_id', profile.id)
+        .maybeSingle();
+      if (prefs?.unsubscribed_at) {
+        tally.skipped += 1;
+        continue;
+      }
+      const email = await addressOf(profile.id);
+      if (!email) continue;
+      const result = await sendOnce(supabase, { kind: 'application_reminder', ref: profile.id }, () =>
+        sendApplicationReminder({ email, firstName: firstNameFrom(profile.full_name) })
+      );
+      if (result.sent) tally.reminder_sent += 1;
+      else if (result.error) tally.errors += 1;
+    } catch (err) {
+      console.error(`[account-emails] reminder for ${profile.id} failed:`, err);
       tally.errors += 1;
     }
   }

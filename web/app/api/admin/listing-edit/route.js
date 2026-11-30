@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminClient, isAdminRequest, NOT_CONFIGURED } from '@/utils/supabaseAdmin';
 import { isMissingSchema } from '@/utils/journey';
+import { TABLES as SUBMISSION_TABLES } from '@/utils/contentSubmissions';
 import { ITEM_TABLES, changedFields, cleanEdit, defaultLockNote, lockOf, logSummary } from '@/utils/listingEdit';
 
 export const dynamic = 'force-dynamic';
@@ -42,6 +43,19 @@ async function listingBySlug(supabase, slug) {
   return data;
 }
 
+// Items its owner added, once approved (content_submissions): the Content
+// tab tags them "Added by the owner". → [{ table, id, decided_at, decided_by }].
+// decided_by needs migration 0058; before it, the date alone.
+async function ownerAdded(supabase, slug) {
+  const query = (columns) =>
+    supabase.from('content_submissions').select(columns).eq('healer_slug', slug).eq('kind', 'new').eq('status', 'approved');
+  let { data, error } = await query('content_type, target_id, decided_at, decided_by');
+  if (error && isMissingSchema(error)) ({ data } = await query('content_type, target_id, decided_at'));
+  return (data || [])
+    .filter((r) => r.target_id)
+    .map((r) => ({ table: SUBMISSION_TABLES[r.content_type], id: String(r.target_id), decided_at: r.decided_at, decided_by: r.decided_by || null }));
+}
+
 // The listing's own value for the table's key: its slug or its id.
 const keyOf = (table, healer) => (ITEM_TABLES[table].key === 'healer_slug' ? healer.healer_slug : healer.id);
 
@@ -69,6 +83,7 @@ export async function GET(request) {
     lock: lockOf(lock),
     log: data || [],
     defaultNote: defaultLockNote(),
+    ownerAdded: await ownerAdded(supabase, slug),
   });
 }
 

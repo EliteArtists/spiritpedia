@@ -11,6 +11,7 @@ import {
   outreachFirstName,
   sharedOutreachEmail,
   practitionerWelcome,
+  applicationReminder,
   reviewApproved,
   reviewReceived,
   reviewRejected,
@@ -144,6 +145,10 @@ export function contentUrl(contentType, contentSlug) {
 }
 
 /* ── 2. PRACTITIONER WELCOME ───────────────────────────────────────────── */
+
+export async function sendApplicationReminder({ email, firstName }) {
+  return sendEmail({ to: email, ...applicationReminder({ firstName }) });
+}
 
 export async function sendPractitionerWelcome({ email, firstName }) {
   return sendEmail({ to: email, ...practitionerWelcome({ firstName }) });

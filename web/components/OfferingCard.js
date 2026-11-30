@@ -2,6 +2,7 @@ import CardImage from './CardImage.js';
 import FavoriteHeart from './FavoriteHeart.js';
 import { FAVORITE_KEYS } from '../utils/favorites.js';
 import { backContextQuery } from '../utils/backContext.js';
+import { badgePrice } from '../utils/priceBadge.js';
 
 // Compact download glyph, sized to sit inline with a button label.
 export function DownloadIcon() {
@@ -68,9 +69,14 @@ export default function OfferingCard({ item, healerName, healerPhotos, from, fro
             fallbackNeutral
             fallbackClassName="w-full h-full flex items-center justify-center text-5xl"
           />
+          {/* A long price shows its first amount; the item page has it all
+              (utils/priceBadge.js). */}
           {item.price && (
-            <span className="absolute top-3 left-3 bg-[#f59e0b] text-[#78350f] text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-lg max-w-[60%] truncate">
-              {item.price}
+            <span
+              title={item.price}
+              className="absolute top-3 left-3 bg-[#f59e0b] text-[#78350f] text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full shadow-lg max-w-[60%] truncate"
+            >
+              {badgePrice(item.price)}
             </span>
           )}
         </div>

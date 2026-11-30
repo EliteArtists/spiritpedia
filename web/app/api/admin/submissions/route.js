@@ -25,6 +25,7 @@ import {
   hostedContentPath,
   knownSubjects,
 } from '@/utils/contentOwner';
+import { approvalEntry, markDecided, writeOwnerLog } from '@/utils/ownerLog';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,6 +39,9 @@ export const dynamic = 'force-dynamic';
 //                       new → inserted into its table, live at once;
 //                       edit → only the changed columns applied to the live row
 //   POST { id, action: 'reject', reason, note }
+//
+// Who decided goes on the submission (decided_by, migration 0058), and an
+// approval goes in the listing's Change log (utils/ownerLog.js).
 //
 // Either way the owner is emailed (utils/email.js → sendSubmissionDecision);
 // a failed email never undoes the decision.
@@ -125,6 +129,9 @@ export async function GET(request) {
 
   const { data: row } = await supabase.from('content_submissions').select(COLUMNS).eq('id', id).maybeSingle();
   if (!row) return bad('not_found', 'That submission is gone.', 404);
+  // Who decided (migration 0058); nothing before it runs.
+  const { data: decided } = await supabase.from('content_submissions').select('decided_by').eq('id', id).maybeSingle();
+  row.decided_by = decided?.decided_by || null;
 
   const live = await liveRow(supabase, row);
   const link = row.fields?.[URL_COLUMNS[row.content_type]];
@@ -224,11 +231,12 @@ export async function POST(request) {
     if (!REJECT_REASONS[body.reason]) return bad('missing_reason', 'Choose a reason.');
     const note = String(body.note || '').trim().slice(0, 1000) || null;
     if (body.reason === 'other' && !note) return bad('missing_note', 'Add a note saying why.');
-    const { error } = await supabase
-      .from('content_submissions')
-      .update({ status: 'rejected', reject_reason: body.reason, admin_note: note, decided_at: now, updated_at: now })
-      .eq('id', row.id)
-      .eq('status', 'pending');
+    const { error } = await markDecided(
+      supabase,
+      row.id,
+      { status: 'rejected', reject_reason: body.reason, admin_note: note, decided_at: now, updated_at: now },
+      { onlyPending: true }
+    );
     if (error) return bad('save_failed', error.message, 500);
     const live = await liveRow(supabase, row);
     const notified = await tellOwner(supabase, row, 'rejected', {
@@ -288,6 +296,8 @@ export async function POST(request) {
   let resultId;
   let slug;
   let title;
+  let logBefore = null;
+  let logChanges = null;
 
   if (row.kind === 'new') {
     title = fields.title;
@@ -335,6 +345,8 @@ export async function POST(request) {
     const changes = changedFields(row.content_type, live, fields);
     const update = Object.fromEntries(Object.entries(changes).map(([column, { after }]) => [column, after]));
     if (imageUrl && imageColumn) update[imageColumn] = imageUrl;
+    logBefore = live;
+    logChanges = update;
     if (row.content_type === 'course' && ['none', 'applied', 'active'].includes(body.affiliate_status)) {
       update.affiliate_status = body.affiliate_status;
     }
@@ -354,19 +366,23 @@ export async function POST(request) {
     title = update.title || live.title;
   }
 
-  await supabase
-    .from('content_submissions')
-    .update({
-      status: 'approved',
-      target_id: resultId,
-      healer_slug: healer.healer_slug,
-      author_pending: false,
-      image_path: null,
-      decided_at: now,
-      updated_at: now,
-    })
-    .eq('id', row.id);
+  await markDecided(supabase, row.id, {
+    status: 'approved',
+    target_id: resultId,
+    healer_slug: healer.healer_slug,
+    author_pending: false,
+    image_path: null,
+    decided_at: now,
+    updated_at: now,
+  });
   if (row.image_path) await supabase.storage.from(HOLDING_BUCKET).remove([row.image_path]);
+
+  // The listing's Change log (migration 0058): added or changed by the owner,
+  // approved by the admin.
+  await writeOwnerLog(
+    supabase,
+    approvalEntry({ submission: row, healerSlug: healer.healer_slug, recordId: resultId, title, before: logBefore, changes: logChanges })
+  );
 
   const notified = await tellOwner(supabase, row, 'approved', { title, slug });
   return NextResponse.json({ ok: true, status: 'approved', id: resultId, slug, content_type: row.content_type, notified });

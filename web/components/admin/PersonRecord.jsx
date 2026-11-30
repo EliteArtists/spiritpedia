@@ -294,6 +294,36 @@ const TEXT_FIELDS = [
 // FROM THE LISTING (owner, 26 Nov 2026, after Kaedrich Olsen): for an
 // account that manages a listing, what the public listing says, which is
 // what they edit in My Account. Display only: edited on the listing itself.
+// The account's once-only emails, with dates (owner, 30 Nov 2026): the
+// welcome, the finish-your-listing reminder (D14) and the rest.
+const EMAIL_NAMES = {
+  explorer_welcome: 'Welcome (B1)',
+  explorer_day4: 'Day 4 (B2)',
+  practitioner_welcome: 'Practitioner welcome (D1)',
+  application_received: 'Application received (D2)',
+  claim_request_received: 'Claim request received (D5)',
+  ownership_check: 'Ownership check (D6)',
+  claim_approved: 'Claim approved (D7)',
+  application_reminder: 'Finish your listing reminder (D14)',
+};
+
+function EmailsSent({ sends }) {
+  if (!sends?.length) return null;
+  return (
+    <div className="mt-3 text-xs text-slate-400">
+      <p className="font-semibold text-slate-500">Emails sent</p>
+      <ul className="mt-1 space-y-0.5">
+        {sends.map((s) => (
+          <li key={`${s.kind}-${s.ref}`}>
+            {EMAIL_NAMES[s.kind] || s.kind.replace(/_/g, ' ')}
+            <span className="text-slate-600"> · {formatDate(s.sent_at)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function FromTheListing({ healer }) {
   const photos = (healer.image_urls || []).filter(Boolean);
   if (!photos.length && healer.image_url) photos.push(healer.image_url);
@@ -737,6 +767,7 @@ export default function PersonRecord({ personId, onBack, backLabel, onChanged })
               Member since {formatDate(p.created_at)}
               {p.last_sign_in_at ? ` · last seen ${timeAgo(p.last_sign_in_at)} ago` : ''}
             </p>
+            <EmailsSent sends={data.emailsSent} />
           </div>
 
           {healer && (

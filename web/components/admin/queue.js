@@ -7,6 +7,7 @@
 
 import { NOT_AN_IMAGE, TABLE_LABELS } from '@/utils/brokenImages';
 import { describedAsLabel } from '@/utils/listings';
+import { isIncomplete } from '@/utils/applicationState';
 
 export const QUEUE_TYPES = {
   application: {
@@ -82,28 +83,8 @@ export const STATUS_STYLES = {
   rejected: 'border-red-500/40 bg-red-500/10 text-red-300',
 };
 
-// INCOMPLETE is derived, not stored, and deliberately so.
-//
-// "Skip for now" on the setup form writes nothing but user_type, so those rows
-// are indistinguishable from a finished application: both read 'pending'. They
-// cannot be marked at the source either — the field-protection trigger pins
-// verification_status against any ordinary caller, which is what stops a
-// practitioner approving themselves, so the form could not write 'incomplete'
-// even if asked to.
-//
-// Deriving it from the absence of the fields a listing cannot be built without
-// costs nothing, needs no migration, and is self-correcting: the moment someone
-// finishes the form they stop being incomplete.
-//
-// A name, and something to say about the work: the one form for everyone
-// (migration 0020) asks for a description, and applications made before it
-// asked for a modality instead, so either counts.
-export function isIncomplete(profile) {
-  if (profile.user_type !== 'practitioner') return false;
-  if (profile.verification_status !== 'pending') return false;
-  const said = (profile.bio || '').trim() || (profile.modality || '').trim();
-  return !(profile.full_name || '').trim() || !said;
-}
+// INCOMPLETE is derived, not stored: utils/applicationState.js says why.
+export { isIncomplete };
 
 export function deriveStatus(profile) {
   if (isIncomplete(profile)) return 'incomplete';

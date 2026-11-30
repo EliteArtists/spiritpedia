@@ -2,7 +2,7 @@
 
 An inventory as of 22 October 2026, after the rewrite to the approved copy in
 `docs/email-copy-2026-10-21.md` (the source of truth for wording: change it
-there first). Codes (B1, C1–C8, D1–D13) are the ones that document uses.
+there first). Codes (B1, C1–C8, D1–D14) are the ones that document uses.
 
 There are **two senders**:
 
@@ -80,6 +80,7 @@ applied (website, and the app from build 22), both turning them on or off.
 | D11 | **Review not published** | Admin → Reviews → Reject, or Admin → Flags → "Take review down", with a reason | The reviewer | Reason required. Nothing about a report or reporter is in it. A ban takes reviews down without emails |
 | D12 | **Review reported** | A member reports a review in the app (`/api/email/review-reported`) | **love@spiritpedia.co** | Item, review and report references, reason, time (UTC), link to Admin → Flags |
 | D13 | **Account deleted** | Deletion completes: self-service (website or app, `/api/account/delete`) or admin (Admin → person → Delete, "Send confirmation" ticked by default) | The address the account had | Only after a successful deletion; the account's `email_sends` rows are cleared first |
+| D14 | **Finish your listing** "Your Spiritpedia listing, whenever you're ready" | Daily job (`/api/cron/account-emails`, 09:00 UTC), 3 days after sign-up, while the application is still incomplete ("Skip for now": no name or no description) and not linked to a listing | The applicant | Once per account (`email_sends`, `application_reminder`); not after an unsubscribe; accounts from the last 14 days only. Signed Ross. Shown in Admin → People → their record → Emails sent |
 
 **Owners' content** (migration 0024, not part of the approved copy): **Content
 approved** and **Content not added**, from Admin → Inbox → Content

@@ -18,7 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { UA, timed, decode, probeImage, pageImage, amazonCover, publisherLogo } from './lib/images.mjs';
 import { healthHits } from './lib/health.mjs';
-import { lockedLine, lockedListings } from './lib/locks.mjs';
+import { claimedLine, claimedListings, lockedLine, lockedListings } from './lib/locks.mjs';
+import { ownerRemovals } from './lib/removals.mjs';
 import { doNotContact, doNotRevive, normaliseEmail, reviveLine, reviveMatch } from './lib/neverAgain.mjs';
 
 const PROJECTS = { dev: 'khtpbnofcavoerorajni', live: 'uzmvcgewxgvnybdhvsyx' };
@@ -165,7 +166,12 @@ const say = (m) => console.log(m);
 const label = (kind, item) => `${kind} "${item.title || item.name}"`;
 
 const subjects = new Set((await get('subjects?select=slug')).map((s) => s.slug));
-const removed = new Set((await get('content_removals?select=url')).map((r) => r.url).filter(Boolean));
+// What owners removed: never added back, by tidied link or by title on the
+// same listing (scripts/lib/removals.mjs).
+const removedBy = await ownerRemovals(get);
+// Claimed listings and publishers (owner, 30 Nov 2026): their owner manages
+// them, so nothing is added to them.
+const claimed = await claimedListings(get);
 
 function fixSubjects(kind, item) {
   item.subjects = [...new Set((item.subjects || []).map((s) => s.trim().toLowerCase()))];
@@ -189,6 +195,7 @@ function fixSubjects(kind, item) {
 if (plan.publisher) {
   const pub = plan.publisher;
   const [existingPub] = await get(`publishers?select=*&slug=eq.${encodeURIComponent(pub.slug)}`);
+  if (claimed.publishers.has(pub.slug)) problems.push(claimedLine(pub.slug));
   pub.subjects = [...new Set((pub.subjects || []).map((x) => x.trim().toLowerCase()))];
   for (const x of pub.subjects) if (!subjects.has(x)) problems.push(`publisher subject "${x}" doesn't exist`);
   if (!['superhero', 'luminary', 'local_hero'].includes(pub.tier)) problems.push(`publisher tier "${pub.tier}" isn't superhero, luminary or local_hero`);
@@ -210,7 +217,8 @@ if (plan.publisher) {
   const missing = [];
   for (const a of pub.authors || []) {
     const [h] = a.healer_slug ? await get(`healers?select=id,healer_slug&healer_slug=eq.${encodeURIComponent(a.healer_slug)}`) : [];
-    if (h) links.push({ ...a, id: h.id });
+    if (h && claimed.healers.has(h.healer_slug)) say(`  Not linked, claimed by its owner: ${h.healer_slug}`);
+    else if (h) links.push({ ...a, id: h.id });
     else missing.push(a);
   }
   const already = existingPub ? new Set((await get(`publisher_healers?select=healer_id&publisher_id=eq.${existingPub.id}`)).map((r) => r.healer_id)) : new Set();
@@ -261,6 +269,7 @@ let [healer] = await get(`healers?select=*&healer_slug=eq.${encodeURIComponent(s
 // a profile update. The database refuses the items anyway.
 const locks = await lockedListings(get);
 if (locks.has(slug)) problems.push(lockedLine(slug, locks.get(slug)));
+if (claimed.healers.has(slug)) problems.push(claimedLine(slug));
 const create = !healer ? plan.healer.create : null;
 if (!healer && !create) problems.push(`healer "${slug}" doesn't exist and the plan doesn't create it`);
 // Never again (migration 0055): a listing removed at the owner's request
@@ -463,7 +472,8 @@ for (const v of plan.videos || []) {
   const platform_url = `https://www.youtube.com/watch?v=${id}`;
   const dupes = await get(`videos?select=id,healer_slug&platform_url=like.*${id}*`);
   if (dupes.length) { notes.push(`skip ${label('video', v)}: already in (id ${dupes[0].id}, ${dupes[0].healer_slug})`); continue; }
-  if (removed.has(platform_url)) { notes.push(`skip ${label('video', v)}: the owner removed it`); continue; }
+  const videoRemoved = removedBy(slug, { url: platform_url, title: v.title });
+  if (videoRemoved) { notes.push(`skip ${label('video', v)}: ${videoRemoved}`); continue; }
   queue.push({ table: 'videos', title: v.slug || v.title, row: { title: v.title, platform_url, healer_slug: slug, subject_slugs: v.subjects } });
 }
 
@@ -475,7 +485,8 @@ for (const b of plan.books || []) {
   if (byAsin.length) { notes.push(`skip ${label('book', b)}: ASIN ${b.asin} already in (id ${byAsin[0].id})`); continue; }
   const sameTitle = existing.books.find((x) => shortTitle(x.title) === shortTitle(b.title));
   if (sameTitle) { notes.push(`skip ${label('book', b)}: another edition is already in ("${sameTitle.title}")`); continue; }
-  if (removed.has(amazon_url)) { notes.push(`skip ${label('book', b)}: the owner removed it`); continue; }
+  const bookRemoved = removedBy(slug, { url: amazon_url, title: b.title });
+  if (bookRemoved) { notes.push(`skip ${label('book', b)}: ${bookRemoved}`); continue; }
   const stem = b.title.split(/[:(]/)[0].trim().replace(/[*,()]/g, '');
   // Same main title (before any colon or bracket), not just the same first words ("Mind" vs "Mindful Maternity").
   const elsewhere = (await get(`books?select=id,healer_slug,title&title=ilike.${encodeURIComponent(stem)}*`))
@@ -490,6 +501,7 @@ for (const b of plan.books || []) {
   const coAuthors = (b.co_authors || []).filter((x) => x !== slug);
   for (const x of coAuthors) {
     if (!(await get(`healers?select=id&healer_slug=eq.${encodeURIComponent(x)}`)).length) problems.push(`${label('book', b)}: co-author "${x}" isn't a healer`);
+    if (claimed.healers.has(x)) problems.push(`${label('book', b)}: co-author ${claimedLine(x)}`);
   }
   if (coAuthors.length) row.co_healer_slugs = [...new Set(coAuthors)];
   queue.push({ table: 'books', title: b.slug || b.title, row });
@@ -506,6 +518,8 @@ for (const c of plan.co_authorships || []) {
   for (const x of add) {
     if (!(await get(`healers?select=id&healer_slug=eq.${encodeURIComponent(x)}`)).length) problems.push(`co-authorship "${book.title}": "${x}" isn't a healer`);
   }
+  if (claimed.healers.has(book.healer_slug)) problems.push(`co-authorship "${book.title}": ${claimedLine(book.healer_slug)}`);
+  for (const x of add) if (claimed.healers.has(x)) problems.push(`co-authorship "${book.title}": ${claimedLine(x)}`);
   if (add.length) coAuthorships.push({ id: book.id, title: book.title, before, after: [...before, ...add] });
   else notes.push(`skip co-authorship "${book.title}": already done`);
 }
@@ -521,6 +535,7 @@ for (const s of plan.teaches_at || []) {
   const [hub] = await get(`healers?select=id,name,entity_type&healer_slug=eq.${encodeURIComponent(want)}`);
   if (!hub) { problems.push(`teaches at: no listing "${want}"`); continue; }
   if (!HUB_TYPES.includes(hub.entity_type)) { problems.push(`teaches at: "${hub.name}" isn't a school or organisation (it's ${hub.entity_type || 'individual'})`); continue; }
+  if (claimed.healers.has(want)) { problems.push(`teaches at: ${claimedLine(want)}`); continue; }
   if (healer && (await get(`hub_teachers?select=id&hub_id=eq.${hub.id}&teacher_id=eq.${healer.id}`)).length) {
     notes.push(`skip teaches at "${hub.name}": already linked`);
     continue;
@@ -540,7 +555,8 @@ for (const c of plan.courses || []) {
   const queuedLink = queue.filter((q) => q.table === 'courses' && q.row.course_url === c.url);
   if ([...sameLink, ...queuedLink.map((q) => q.row)].some((x) => normTitle(x.title) === normTitle(c.title))) { notes.push(`skip ${label('offering', c)}: its link and title are already in`); continue; }
   if (existing.courses.find((x) => normTitle(x.title) === normTitle(c.title))) { notes.push(`skip ${label('offering', c)}: same title already in`); continue; }
-  if (removed.has(c.url)) { notes.push(`skip ${label('offering', c)}: the owner removed it`); continue; }
+  const courseRemoved = removedBy(slug, { url: c.url, title: c.title });
+  if (courseRemoved) { notes.push(`skip ${label('offering', c)}: ${courseRemoved}`); continue; }
   queue.push({ table: 'courses', title: c.slug || c.title, row: {
     title: c.title, description: c.description || null, course_url: c.url, price: c.price || null,
     image_url: c.image || null, healer_id: healer?.id, subject_slugs: c.subjects, product_type: c.product_type,
@@ -554,7 +570,8 @@ for (const f of plan.free_resources || []) {
   const sameLink = await get(`free_resources?select=id,title&resource_url=eq.${encodeURIComponent(f.url)}`);
   const queuedLink = queue.filter((q) => q.table === 'free_resources' && q.row.resource_url === f.url);
   if ([...sameLink, ...queuedLink.map((q) => q.row)].some((x) => normTitle(x.title) === normTitle(f.title))) { notes.push(`skip ${label('free resource', f)}: its link and title are already in`); continue; }
-  if (removed.has(f.url)) { notes.push(`skip ${label('free resource', f)}: the owner removed it`); continue; }
+  const resourceRemoved = removedBy(slug, { url: f.url, title: f.title });
+  if (resourceRemoved) { notes.push(`skip ${label('free resource', f)}: ${resourceRemoved}`); continue; }
   queue.push({ table: 'free_resources', title: f.slug || f.title, row: {
     title: f.title, description: f.description || null, resource_url: f.url, resource_type: f.resource_type,
     image_url: f.image || null, healer_id: healer?.id, subject_slugs: f.subjects, is_featured: f.featured === true,

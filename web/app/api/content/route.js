@@ -22,6 +22,7 @@ import {
   ownerFrom,
   youtubeTitle,
 } from '@/utils/contentOwner';
+import { removalEntry, writeOwnerLog } from '@/utils/ownerLog';
 
 export const dynamic = 'force-dynamic';
 
@@ -326,6 +327,18 @@ export async function POST(request) {
       p_user_name: owner.profile?.full_name || owner.healer?.name || owner.publisher?.name || null,
     });
     if (error) return bad('remove_failed', 'We couldn’t remove that. Please try again.', 500);
+
+    // The listing's Change log (migration 0058): removed by the owner.
+    await writeOwnerLog(
+      supabase,
+      removalEntry({
+        contentType: body.content_type,
+        item,
+        healerSlug: owner.healer?.healer_slug,
+        removalId,
+        ownerName: owner.profile?.full_name || owner.healer?.name || null,
+      })
+    );
 
     // The image we hosted for it, if any. After the row is gone, so a failure
     // here leaves a stray file, never a broken page.

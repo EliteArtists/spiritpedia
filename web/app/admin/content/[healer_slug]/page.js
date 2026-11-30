@@ -332,7 +332,21 @@ function ItemEditor({ table, item, onSave, onCancel, slug }) {
   );
 }
 
-function ContentList({ title, table, items, render, onRemove, onEdit, imageColumn, onSaveImage, savingImageId, slug }) {
+// "Added by the owner" (owner, 30 Nov 2026): an item the listing's owner added
+// from their account, once approved. Admin only; the public page doesn't say.
+function OwnerTag({ added }) {
+  if (!added) return null;
+  return (
+    <span
+      className="ml-2 inline-block rounded-full border border-violet-400/40 bg-violet-400/10 px-2 py-0.5 align-middle text-[10px] font-semibold text-violet-200"
+      title={`Approved ${when(added.decided_at)}${added.decided_by ? ` by ${added.decided_by}` : ''}`}
+    >
+      Added by the owner
+    </span>
+  );
+}
+
+function ContentList({ title, table, items, render, onRemove, onEdit, imageColumn, onSaveImage, savingImageId, slug, ownerAdded }) {
   const [editingId, setEditingId] = useState(null);
   if (items.length === 0) return null;
   return (
@@ -353,7 +367,10 @@ function ContentList({ title, table, items, render, onRemove, onEdit, imageColum
                 saving={savingImageId === item.id}
                 slug={slug}
               />
-              <span className="min-w-0 flex-1">{render(item)}</span>
+              <span className="min-w-0 flex-1">
+                {render(item)}
+                <OwnerTag added={ownerAdded?.get(`${table}:${item.id}`)} />
+              </span>
               {/* Quiet until the row is hovered (always shown on a phone, which has
                   no hover), so a list of fifty videos reads
                   as a list; reachable by keyboard regardless. */}
@@ -496,7 +513,8 @@ function LockPanel({ edits, onChange }) {
 
 // What was changed here and when, newest first (admin_edit_log, 0053). A
 // removal keeps the rows as they were, under "What was removed", so anything
-// can be put back by hand.
+// can be put back by hand. Since 0058 it also shows what the owner added or
+// changed (once approved, by whom) and removed (utils/ownerLog.js).
 function ChangeLog({ edits }) {
   if (!edits?.ready) return null;
   return (
@@ -519,10 +537,22 @@ function ChangeLog({ edits }) {
               {(entry.before || entry.after) && entry.action !== 'lock' && entry.action !== 'unlock' && (
                 <details className="mt-1 text-xs text-slate-500">
                   <summary className="cursor-pointer">
-                    {entry.action === 'edit' ? 'Before and after' : 'What was removed'}
+                    {entry.action === 'edit' || entry.action === 'owner_edit'
+                      ? 'Before and after'
+                      : entry.action === 'owner_add'
+                        ? 'Details'
+                        : 'What was removed'}
                   </summary>
                   <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-lg bg-[#0a0f1d] p-2 font-mono text-[11px] text-slate-400">
-                    {JSON.stringify(entry.action === 'edit' ? { before: entry.before, after: entry.after } : entry.before, null, 2)}
+                    {JSON.stringify(
+                      entry.action === 'edit' || entry.action === 'owner_edit'
+                        ? { before: entry.before, after: entry.after }
+                        : entry.action === 'owner_add'
+                          ? entry.after
+                          : entry.before,
+                      null,
+                      2
+                    )}
                   </pre>
                 </details>
               )}
@@ -689,7 +719,8 @@ function ContentTab({ slug, healerId, edits, onEditsChange }) {
     </Link>
   );
 
-  const list = { onRemove: askRemove, onEdit: editItem, onSaveImage: saveImage, savingImageId, slug };
+  const ownerAdded = new Map((edits?.ownerAdded || []).map((o) => [`${o.table}:${o.id}`, o]));
+  const list = { onRemove: askRemove, onEdit: editItem, onSaveImage: saveImage, savingImageId, slug, ownerAdded };
   const pendingNoun = pending ? ITEM_TABLES[pending.table] : null;
   const pendingCount = pending && !pending.item ? content[CONTENT_KEY[pending.table]].length : 0;
 

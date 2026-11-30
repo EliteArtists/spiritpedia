@@ -12,12 +12,22 @@ import DeleteAccount from '@/components/DeleteAccount';
 import LearningSwitch from '@/components/LearningSwitch';
 import EmailPreferencesSwitch from '@/components/EmailPreferencesSwitch';
 import { accountTypeLabel } from '@/utils/accountType';
+import { isIncomplete } from '@/utils/applicationState';
 
 const SUPPORT_EMAIL = 'love@spiritpedia.co';
 
 // What each verification state means to the person waiting on it. Kept together
 // so the three cases read as one set and none can quietly drift in tone.
 const STATUS_NOTICES = {
+  // "Skip for now" on the setup form (owner, 30 Nov 2026): nothing is waiting
+  // for review yet, so it doesn't say it is. The finish-your-listing reminder
+  // (D14) points here.
+  incomplete: {
+    className: 'border-violet-400/30 bg-violet-400/5 text-violet-100',
+    title: 'Your listing isn’t finished yet',
+    body: 'Whenever you’re ready, add your name and a few lines about your work, and we’ll take a look. Meanwhile your account works as usual: explore, save to My Library and leave reviews.',
+    action: { href: '/auth/practitioner-setup', label: 'Finish your listing →' },
+  },
   pending: {
     className: 'border-amber-400/30 bg-amber-400/5 text-amber-200',
     title: 'Your profile is under review',
@@ -73,7 +83,7 @@ export default function AccountPage() {
       // and the anonymous client would see nothing at all.
       const { data: profile } = await supabaseAuth
         .from('user_profiles')
-        .select('user_type, verification_status, linked_healer_slug, linked_publisher_id, full_name')
+        .select('user_type, verification_status, linked_healer_slug, linked_publisher_id, full_name, bio, modality')
         .eq('id', user.id)
         .maybeSingle();
 
@@ -148,7 +158,14 @@ export default function AccountPage() {
   // A rejection reverts the account to explorer, so the notice cannot be gated
   // on being a practitioner any more — the one person who most needs to read it
   // is no longer one. Pending and approved stay practitioner-only.
-  const notice = status === 'rejected' ? STATUS_NOTICES.rejected : isPractitioner ? STATUS_NOTICES[status] : null;
+  const notice =
+    status === 'rejected'
+      ? STATUS_NOTICES.rejected
+      : isPractitioner && state.profile && isIncomplete(state.profile)
+        ? STATUS_NOTICES.incomplete
+        : isPractitioner
+          ? STATUS_NOTICES[status]
+          : null;
 
   // An approved practitioner gets the dashboard instead of the account summary.
   // Same URL, no redirect and no link to follow — the page simply renders
@@ -157,7 +174,10 @@ export default function AccountPage() {
   // A publisher's account (migration 0020) has its own, smaller dashboard.
   const publisherId = state.profile?.linked_publisher_id;
   const showDashboard = isPractitioner && status === 'approved' && Boolean(healerSlug || publisherId);
-  const typeLabel = accountTypeLabel({ userType, status, healerSlug, publisherId, entityType: state.entityType });
+  const typeLabel =
+    notice === STATUS_NOTICES.incomplete
+      ? 'Practitioner (listing not finished)'
+      : accountTypeLabel({ userType, status, healerSlug, publisherId, entityType: state.entityType });
 
   return (
     <main className="min-h-screen bg-[#0a0f1d] text-white">

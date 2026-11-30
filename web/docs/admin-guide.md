@@ -46,7 +46,8 @@ accounts there are and how many explorer accounts their owners have deleted
 **Practitioners** and **Explorers**, with a search box and, for
 practitioners, a status filter (pending, incomplete, approved, rejected).
 **View** opens a person's record: their photos, when they joined and last
-signed in, and tabs for **Profile** (practitioners: name, links, bio,
+signed in, **Emails sent** (their welcome, the finish-your-listing
+reminder and the other once-only emails, with dates), and tabs for **Profile** (practitioners: name, links, bio,
 subjects; for someone who manages a listing, first **From the listing**,
 what the public page shows and they edit in My Account, with **Edit it on the
 listing →**, then **What they applied with**, their application form, which is
@@ -134,7 +135,13 @@ a picture" above):
 - **Change log** at the bottom: every edit, removal and lock change made
   here, newest first, with the date and time. "Before and after" shows what
   an edit changed; "What was removed" keeps a full copy of what went, so the
-  assistant can put anything back.
+  assistant can put anything back. Since 30 Nov 2026 (migration 0058) it also
+  shows what the **owner** did: "Added by the owner, approved: …" and
+  "Changed by the owner, approved: …", with who approved, and "Removed by the
+  owner: …", with their name.
+- **Added by the owner:** a small violet tag beside any item its owner added
+  from their account. Hover over it for when it was approved and by whom.
+  Admin only; the public page doesn't show it.
 
 The lock and the change log need migration 0053; until it has run, the tab
 says so and edits and removals aren't logged.
@@ -531,7 +538,9 @@ Admin → Inbox → Content (or "From owners" in the sidebar) → the item.
    in Ingestion and link them to the publisher. Then press "Refresh list",
    choose them, and approve.
 5. **Approve:** a new item goes live at once. For an edit, only the changed
-   fields change. They're emailed (6c in `docs/emails.md`).
+   fields change. They're emailed (6c in `docs/emails.md`). The submission
+   records who approved it ("This was approved on … by …"), and the listing's
+   Change log gets the entry (both need migration 0058).
 6. **Reject:** choose a reason, and add a note if you like (required for
    "something else"). They're emailed (6d) and can edit and send it again.
 
@@ -541,8 +550,15 @@ yourself.
 #### Removals
 
 "From owners" lists everything owners removed: who, what, when, and how many
-reviews and saves went with it. Ingestion won't add a removed link back. It
-says who removed it and when.
+reviews and saves went with it. Ingestion and the night sprints never add it
+back (owner, 30 Nov 2026): not by the same link, even written slightly
+differently (http or https, `www.`, a trailing `/`, a `#…` or a tracking tag),
+and not by the same title on the same listing, wherever it's found. Each
+removal also goes in the listing's Change log.
+
+**Claimed listings:** sprints add nothing at all to a listing or publisher
+its owner has claimed: no items, no profile changes, no teacher, co-author or
+publisher links. The owner adds their own.
 
 #### Retention
 

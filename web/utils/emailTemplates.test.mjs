@@ -7,6 +7,7 @@ import {
   explorerWelcome,
   formatWhen,
   practitionerWelcome,
+  applicationReminder,
   reviewApproved,
   reviewReceived,
   reviewReported,
@@ -67,6 +68,16 @@ test('B1: the app version speaks of tap and hold; the website version of the but
   assert.doesNotMatch(app.text, /App Store|Google Play|better on the app/);
   assertClean(app);
   assertClean(web);
+});
+
+test('D14: the reminder, from Ross, with the button to the account', () => {
+  const m = applicationReminder({ firstName: '' });
+  assert.equal(m.subject, "Your Spiritpedia listing, whenever you're ready");
+  assert.match(m.text, /^Hello,\n\nA few days ago you started setting up your listing on Spiritpedia\./);
+  assert.match(m.text, /Finish your listing: https:\/\/www\.spiritpedia\.co\/account/);
+  assert.match(m.text, /simply reply\.\n\nWith love,\nRoss$/);
+  assert.match(applicationReminder({ firstName: 'Jane' }).text, /^Hi Jane,/);
+  assertClean(m);
 });
 
 test('D1: the name is in the subject only when there is one', () => {

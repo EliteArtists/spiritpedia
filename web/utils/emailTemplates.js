@@ -68,6 +68,26 @@ export function practitionerWelcome({ firstName }) {
   });
 }
 
+/* ── D14. FINISH YOUR LISTING (reminder) ───────────────────────────────── */
+
+// Once, 3 days after sign-up, to an applicant who pressed "Skip for now" and
+// hasn't finished (owner, 30 Nov 2026; /api/cron/account-emails). Signed by
+// Ross, as the outreach emails are.
+export function applicationReminder({ firstName }) {
+  return renderEmail({
+    subject: "Your Spiritpedia listing, whenever you're ready",
+    blocks: [
+      greeting(firstName),
+      "A few days ago you started setting up your listing on Spiritpedia. There's no rush. Whenever you're ready, you can finish it from your account.",
+      "It only takes a few minutes: your name, a few lines about your work and, if you like, your links and photos. Once it's in, we check a few details and let you know when your listing is live.",
+      'In the meantime, your account works just like any other. You can explore, save what speaks to you in My Library and leave reviews.',
+      { button: 'Finish your listing', url: `${SITE}/account` },
+      "If you have a question, or you'd rather not have a listing after all, simply reply.",
+    ],
+    signOff: 'ross',
+  });
+}
+
 /* ── D3. APPLICATION APPROVED (listing live) ───────────────────────────── */
 
 export function applicationApproved({ firstName, listingName, listingUrl }) {

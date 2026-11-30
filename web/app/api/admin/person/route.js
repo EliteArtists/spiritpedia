@@ -65,7 +65,16 @@ export async function GET(request) {
     }
   }
 
-  return NextResponse.json({ profile, healer, content });
+  // The account's once-only emails (email_sends), oldest first, for the
+  // record's "Emails sent" (owner, 30 Nov 2026). A claim's ref is
+  // "<account>:<listing>".
+  const { data: sends } = await supabase
+    .from('email_sends')
+    .select('kind, ref, sent_at')
+    .or(`ref.eq.${id},ref.like.${id}:*`)
+    .order('sent_at', { ascending: true });
+
+  return NextResponse.json({ profile, healer, content, emailsSent: sends || [] });
 }
 
 // Edit a profile by hand. Two separate powers, deliberately kept apart.

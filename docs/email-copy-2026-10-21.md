@@ -289,7 +289,7 @@ Ross
 
 ---
 
-## PART D — Account and review emails (13)
+## PART D — Account and review emails (14)
 
 Voices: practitioner welcome, application and claim emails = Spiritpedia team ("we"). Review received and review approved = Guiding Star ("I"). Review rejected, admin report alert and account deleted = plain Spiritpedia. Ownership confirmation and the admin alert always open "Hello,".
 
@@ -523,3 +523,24 @@ You won't receive any further welcome or personalised discovery emails for this 
 If you didn't request this deletion, please contact us at love@spiritpedia.co.
 
 The Spiritpedia team
+
+
+### D14. Finish your listing (reminder)
+Added 30 Nov 2026 (owner). Send rule: once only, 3 days after a practitioner account was made, while the application is still incomplete (no name or no description, as after "Skip for now"), not linked to a listing, and not unsubscribed. Dropped if they finish, claim or delete first. Without a name it opens "Hello,". Signed by Ross, as the outreach emails are.
+
+Subject: Your Spiritpedia listing, whenever you're ready
+
+Hi [first name],
+
+A few days ago you started setting up your listing on Spiritpedia. There's no rush. Whenever you're ready, you can finish it from your account.
+
+It only takes a few minutes: your name, a few lines about your work and, if you like, your links and photos. Once it's in, we check a few details and let you know when your listing is live.
+
+In the meantime, your account works just like any other. You can explore, save what speaks to you in My Library and leave reviews.
+
+[Finish your listing]
+
+If you have a question, or you'd rather not have a listing after all, simply reply.
+
+With love,
+Ross

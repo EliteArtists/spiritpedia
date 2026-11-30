@@ -172,7 +172,8 @@ export default function SubmissionReviewPage({ params }) {
         {!pending && (
           <Notice tone="slate">
             This was {row.status}
-            {row.decided_at ? ` on ${new Date(row.decided_at).toLocaleDateString('en-GB')}` : ''}.{' '}
+            {row.decided_at ? ` on ${new Date(row.decided_at).toLocaleDateString('en-GB')}` : ''}
+            {row.decided_by ? ` by ${row.decided_by}` : ''}.{' '}
             {published?.slug && (
               <a href={`${PATHS[contentType]}/${published.slug}`} target="_blank" rel="noreferrer" className="underline">
                 See it →

@@ -24,13 +24,14 @@ points to.
 **Where things are**
 - **App 1.0.2 (build 29) is live on the App Store and Google Play** (18 Nov 2026), and
   `main` holds it (`release/1.0.2` merged; the branch is kept). Next app release:
-  **1.0.3, deep links and the "Claim this listing" button on listing screens** (needs the Play app-signing SHA-256 and Associated Domains for
+  **1.0.3, deep links, the "Claim this listing" button on listing screens, and the price badge rule (a long price shows its first amount, as the website's `web/utils/priceBadge.js`, 30 Nov 2026)** (needs the Play app-signing SHA-256 and Associated Domains for
   `co.spiritpedia.app`). Store builds are kept in `app/build/ios-release/`,
   `app/build/android-release/` and Xcode's Archives; never run `flutter clean` in `main`
   without moving them first (§13).
 - **Website:** live at www.spiritpedia.co; a push that changes `web/` deploys.
   Migrations **0000–0057** are on dev and live (past journey addresses filled from
-  Resend by `scripts/journey-sent-to.mjs`, 26 Nov).
+  Resend by `scripts/journey-sent-to.mjs`, 26 Nov); **0058** (owner actions in the
+  Change log) is waiting for the owner, dev first.
 - **Outreach is running for real** (since 17 Nov 2026: email 1 goes to the listing's own
   address). The owner starts up to **50 journeys a day** from Admin → Outreach →
   **Up next** (§20). On 19 Nov: 52 journeys, 47 running; the first **email 2s are due
@@ -42,6 +43,19 @@ points to.
   the admin, lock the listing, stop the journey, log it).
 
 **Recent decisions (newest first)**
+- 30 Nov (after Asha Carolyn Young's course): who approved an owner's item is recorded,
+  and the listing's Change log shows what its owner added, changed and removed
+  (0058, `utils/ownerLog.js`); Admin → Content tags those items **Added by the owner**.
+  Sprints add nothing to a **claimed** listing and never re-add a removed item by
+  tidied link or same title (§18.4). A long price shows its first amount on cards
+  (`utils/priceBadge.js`; the app in 1.0.3).
+- 30 Nov: an incomplete application ("Skip for now") gets **D14, "Your Spiritpedia
+  listing, whenever you're ready"**, once, 3 days after sign-up (signed Ross;
+  `/api/cron/account-emails`), and My Account says "Your listing isn't finished yet"
+  with **Finish your listing**. People → record lists **Emails sent**.
+- 30 Nov: the sitemap is an index (`/sitemap.xml`) of pieces of at most 5,000 addresses
+  (`/sitemaps/<section>-<n>.xml`, `utils/sitemapXml.js`): the single 4.9 MB file had
+  outgrown what Vercel will return, so its hourly rebuild stopped on 27 Nov.
 - 26 Nov (after Nigel Gee): Outreach shows the address each journey was **sent to**
   (`sent_to` on journeys and emails, 0057; `scripts/journey-sent-to.mjs` fills the past
   from Resend), bounces as **temporary** or **permanent** (`utils/bounce.js`; only
@@ -107,7 +121,10 @@ points to.
 - **`web/.env.local`'s `CRON_SECRET` is stale** (live is fine: Vercel's and Supabase
   Vault's match). Regenerate it only if a local cron test needs it (§22).
 - **Restore kit: complete** (owner, 19 Nov 2026); where each backup is: §22.
-- **1.0.3** (deep links), then the open jobs list below (items marked done are done).
+- **1.0.3**: deep links, the claim button on listing screens, and the card price badge
+  showing a long price's first amount (`app/lib/shared/widgets/cards.dart`, as
+  `web/utils/priceBadge.js`; owner, 30 Nov 2026). Then the open jobs list below (items
+  marked done are done).
 - The owner's own jobs are in the next table.
 
 ## Next steps: Ross's own jobs (owner, 11 Nov 2026; updated 19 Nov)
@@ -1105,7 +1122,7 @@ then redirect. `utils/supabaseAdmin.js` is the service role, server only.
 | `/email-preferences` | `?token=`: "Change what I receive" from an email, discovery emails on or off, no sign-in. noindex |
 | `/editions/[token]` | "View this edition online": the edition redrawn from its picks for 30 days, with no name and no unsubscribe or preferences links; afterwards "This edition has ended". noindex (a route handler, not a page) |
 | `/admin/*` | The admin (§9.4) |
-| `sitemap.xml` · `robots.txt` | Dynamic; paged with an `id` tiebreaker |
+| `sitemap.xml` · `sitemaps/[piece]` · `robots.txt` | An index of pieces of at most 5,000 addresses, each rebuilt hourly; read with an `id` tiebreaker |
 
 ### 9.2 API routes
 
@@ -2798,7 +2815,8 @@ node scripts/ingest.mjs <plan.json> --env dev --rollback    # delete exactly wha
   duplicates, which are skipped: a video by YouTube id anywhere; a book by
   ASIN anywhere, or another edition of the same title under this healer; an
   offering by link or the same title; a free resource by link; anything an
-  owner removed (`content_removals`, §9.5a). A same-titled book under another
+  owner removed (`content_removals`, §9.5a), by tidied link or by title on the
+  same listing (§18.4). A same-titled book under another
   healer is noted and added anyway.
 - **Writes back** the images it found and the subjects it trimmed into the
   plan, so the plan records what went in. After the first insert it sets
@@ -2871,6 +2889,16 @@ Turning a Channel into a School is a plan with `"update": { "entity_type":
   minimal" at its owner's request gets nothing new. The ingest stops on it,
   link-hub won't link it, and the database refuses the insert. Never work
   round a lock; put the lead under "For you to decide".
+- **Claimed listings** (owner, 30 Nov 2026): a listing or publisher its owner
+  has claimed gets nothing from a sprint: no items, no profile update, no hub,
+  co-author or publisher link. The ingest stops on it, link-hub skips a
+  claimed teacher and stops on a claimed hub (`scripts/lib/locks.mjs` →
+  `claimedListings`). The owner adds their own from their account.
+- **Never re-add what an owner removed** (owner, 30 Nov 2026): the ingest skips
+  an item whose link matches a removed one once tidied (http/https, `www.`,
+  trailing `/`, `#…`, tracking tags, case; a YouTube id, an Amazon ASIN), or
+  whose title matches one removed from the same listing
+  (`scripts/lib/removals.mjs`).
 
 - **Item URLs are real pages** (owner, 11 Nov 2026): never a made-up `#fragment`
   or other URL part to keep two items apart (offering URLs are unique,

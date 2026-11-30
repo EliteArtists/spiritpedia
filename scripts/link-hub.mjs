@@ -14,7 +14,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { lockedLine, lockedListings } from './lib/locks.mjs';
+import { claimedLine, claimedListings, lockedLine, lockedListings } from './lib/locks.mjs';
 
 const PROJECTS = { dev: 'khtpbnofcavoerorajni', live: 'uzmvcgewxgvnybdhvsyx' };
 const ENV_FILES = { dev: 'web/.env.development.local', live: 'web/.env.local' };
@@ -65,6 +65,11 @@ const file = JSON.parse(fs.readFileSync(filePath, 'utf8'));
 const problems = [];
 const locks = await lockedListings(get);
 if (locks.has(file.hub)) problems.push(lockedLine(file.hub, locks.get(file.hub)));
+// A claimed listing's owner manages it (owner, 30 Nov 2026): a claimed hub
+// gets no new teachers, and a claimed teacher isn't linked to a hub.
+const claimed = await claimedListings(get);
+if (claimed.healers.has(file.hub)) problems.push(claimedLine(file.hub));
+const claimedSkipped = [];
 const [hub] = await get(`healers?select=id,name,entity_type&healer_slug=eq.${encodeURIComponent(file.hub)}`);
 if (!hub) problems.push(`no listing "${file.hub}"`);
 else if (!HUB_TYPES.includes(hub.entity_type)) problems.push(`"${hub.name}" isn't a school or organisation (it's ${hub.entity_type || 'individual'})`);
@@ -77,6 +82,7 @@ for (const l of file.links || []) {
   const [teacher] = await get(`healers?select=id,name&healer_slug=eq.${encodeURIComponent(l.teacher)}`);
   if (!teacher) { problems.push(`no listing "${l.teacher}"`); continue; }
   if (locks.has(l.teacher)) { problems.push(lockedLine(l.teacher, locks.get(l.teacher))); continue; }
+  if (claimed.healers.has(l.teacher)) { claimedSkipped.push(teacher.name); continue; }
   if (!hub) continue;
   if (teacher.id === hub.id) { problems.push(`${teacher.name} can't teach at itself`); continue; }
   if ((await get(`hub_teachers?select=id&hub_id=eq.${hub.id}&teacher_id=eq.${teacher.id}`)).length) { skipped.push(teacher.name); continue; }
@@ -87,6 +93,7 @@ console.log(`Hub: ${hub ? `${hub.name} (${hub.entity_type})` : file.hub}`);
 console.log(`To link on ${envName}: ${todo.length} teacher(s)`);
 todo.forEach((t) => console.log(`  ${t.name} (${t.role})`));
 if (skipped.length) console.log(`Already linked: ${skipped.join(', ')}`);
+if (claimedSkipped.length) console.log(`Not linked, claimed by their owner: ${claimedSkipped.join(', ')}`);
 if (problems.length) {
   console.log('PROBLEMS (need a decision):');
   problems.forEach((p) => console.log(`  - ${p}`));
