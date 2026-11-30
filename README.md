@@ -29,9 +29,8 @@ points to.
   `app/build/android-release/` and Xcode's Archives; never run `flutter clean` in `main`
   without moving them first (§13).
 - **Website:** live at www.spiritpedia.co; a push that changes `web/` deploys.
-  Migrations **0000–0057** are on dev and live (past journey addresses filled from
-  Resend by `scripts/journey-sent-to.mjs`, 26 Nov); **0058** (owner actions in the
-  Change log) is waiting for the owner, dev first.
+  Migrations **0000–0058** are on dev and live (0058, 30 Nov: owner actions in the
+  Change log, and who approved an owner's submission).
 - **Outreach is running for real** (since 17 Nov 2026: email 1 goes to the listing's own
   address). The owner starts up to **50 journeys a day** from Admin → Outreach →
   **Up next** (§20). On 19 Nov: 52 journeys, 47 running; the first **email 2s are due
