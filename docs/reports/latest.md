@@ -174,3 +174,5 @@ dev first, then live.
 - owner entries in the Change log (on live: Asha's course and her removal).
 
 Tell me when it's in and I'll check Asha's Change log on live.
+
+**Done (30 Nov, after you ran 0058):** on live, Asha's Change log shows her removal of the old workshop (29 Nov, by her) and her new course (approved 30 Nov, by Admin). On dev, a test owner's new item, change and removal were each logged, the two approvals with the approver's name. New approvals show the name in the `ADMIN_NAME` setting, or "Admin" if it isn't set. The morning broken-image fixes stay as they are on claimed listings, as you said.
