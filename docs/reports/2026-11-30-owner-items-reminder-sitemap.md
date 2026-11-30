@@ -152,6 +152,9 @@ this.
 - **The build:** it passes.
 - **Live data:** everything I read on live was read-only.
 - **Dev test data:** the test account, course and submission are all removed.
+- **Live, after the deploy:** `/sitemap.xml` is the index of 11 pieces, and each piece
+  is cached for the hour. Asha's course is in the offerings piece. Her card shows
+  **$350**.
 
 ## Waiting for you: migration 0058
 
