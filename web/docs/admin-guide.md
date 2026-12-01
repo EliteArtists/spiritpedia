@@ -491,6 +491,16 @@ To approve it as a claim:
 
 Listing type and tier are greyed out meanwhile: the listing keeps its own.
 
+**An incomplete application** (they pressed "Skip for now"; from 1 Dec 2026,
+after Cynthia Abulafia) can be approved as a claim too: the listing has the
+name and description. **Create a new listing** stays greyed out until they
+finish. When they signed up with exactly the email on one listing nobody
+manages, that listing is chosen already, with a green line: "Same email as the
+listing: approve as a claim". A person's account with no name takes the
+listing's name. Approving stops the listing's outreach journey, and the
+"Finish your listing" reminder (D14) is never sent, since it goes only to
+applications still waiting.
+
 **Approving a claim** ("Approve claim", or a request in the Inbox): the
 listing was public already, so the owner gets "Your claim to … is approved",
 never "Your listing is live".

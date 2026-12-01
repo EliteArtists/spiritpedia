@@ -7,6 +7,7 @@ import { StatusPill } from './QueueTable.jsx';
 import ReasonBox from './ReasonBox.jsx';
 import { supabase } from '@/utils/supabase';
 import { LISTING_TYPES, describedAsLabel, inPersonFrom, suggestedListingType } from '@/utils/listings';
+import { sameEmailListing } from '@/utils/applicationClaim';
 import { isPerson, tierGuidance, tierOptions } from '@/utils/badges';
 
 // The tier dropdown names the tiers for the listing's type: Superhero,
@@ -115,7 +116,11 @@ function ApplicationDetail({ item, busy, onDecision, onApproveAndNext, hasNext }
     fetch(`/api/admin/practitioner?id=${encodeURIComponent(item.profileId)}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((json) => {
-        if (!cancelled) setMatches(json.matches || []);
+        if (cancelled) return;
+        setMatches(json.matches || []);
+        // The listing's own email: chosen already (owner, 1 Dec 2026).
+        const same = sameEmailListing(json.matches);
+        if (same) setClaimSlug((slug) => slug || same.healer_slug);
       })
       .catch(() => {
         if (!cancelled) setMatches([]);
@@ -131,7 +136,10 @@ function ApplicationDetail({ item, busy, onDecision, onApproveAndNext, hasNext }
   const isPublisher = entityType === 'publisher';
   const healerSlug = isPublisher ? '' : claimSlug === 'other' ? otherSlug.trim().replace(/^.*\/healers\//, '').replace(/[/?#].*$/, '') : claimSlug;
   const asClaim = Boolean(healerSlug);
-  const blocked = incomplete || !entityType || (claimSlug === 'other' && !healerSlug);
+  const sameEmail = sameEmailListing(matches);
+  // Incomplete blocks a new listing only: a claim takes the listing's own
+  // name and description (owner, 1 Dec 2026).
+  const blocked = asClaim ? false : incomplete || !entityType || claimSlug === 'other';
   const options = asClaim
     ? { healerSlug, fill }
     : { tier, entityType, publisherId: isPublisher ? publisherId || null : null };
@@ -168,9 +176,10 @@ function ApplicationDetail({ item, busy, onDecision, onApproveAndNext, hasNext }
           <p className="text-sm font-bold text-slate-300">This application is incomplete</p>
           <p className="mt-1 text-sm leading-relaxed text-slate-400">
             They started the setup form and pressed &quot;Skip for now&quot;, so there is no name or
-            description to publish. Approving would create a healer profile with no name and no URL
-            anyone could reach, so it is blocked until they finish. Message them to nudge, or reject
-            if the account looks abandoned.
+            description to publish. A new listing is blocked until they finish: it would have no name
+            and no URL anyone could reach. If they already have a listing here, choose it under
+            Listing and approve it as a claim: the listing has the name and description. Otherwise
+            message them to nudge, or reject if the account looks abandoned.
           </p>
         </div>
       )}
@@ -244,6 +253,19 @@ function ApplicationDetail({ item, busy, onDecision, onApproveAndNext, hasNext }
         </div>
       )}
 
+      {!isPublisher && sameEmail && claimSlug === sameEmail.healer_slug && (
+        <div className="mt-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+          <p className="text-sm font-bold text-emerald-200">Same email as the listing: approve as a claim</p>
+          <p className="mt-1 text-sm text-emerald-100/90">
+            They signed up with the address on{' '}
+            <Link href={`/healers/${sameEmail.healer_slug}`} target="_blank" className="underline">
+              {sameEmail.name}
+            </Link>
+            , so it is chosen under Listing below.
+          </p>
+        </div>
+      )}
+
       <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
         {!isPublisher && (
           <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 sm:col-span-2">
@@ -251,10 +273,11 @@ function ApplicationDetail({ item, busy, onDecision, onApproveAndNext, hasNext }
             <select
               value={claimSlug}
               onChange={(e) => setClaimSlug(e.target.value)}
-              disabled={incomplete}
               className="mt-1 w-full rounded-lg border border-slate-700 bg-[#0a0f1d] px-3 py-2 text-sm font-normal normal-case tracking-normal text-white disabled:opacity-50"
             >
-              <option value="">Create a new listing</option>
+              <option value="" disabled={incomplete}>
+                {incomplete ? 'Create a new listing (needs a name and description)' : 'Create a new listing'}
+              </option>
               {(matches || []).map((m) => (
                 <option key={m.healer_slug} value={m.healer_slug} disabled={m.verified || m.official}>
                   Claim of {m.name} ({m.healer_slug}){m.verified ? ': already claimed' : ''}
@@ -337,8 +360,10 @@ function ApplicationDetail({ item, busy, onDecision, onApproveAndNext, hasNext }
           type="button"
           disabled={busy || blocked}
           title={
-            incomplete
-              ? 'Needs a name and a description before it can be published'
+            asClaim
+              ? undefined
+              : incomplete
+              ? 'Needs a name and a description before it can be published, or choose their listing to approve as a claim'
               : !entityType
                 ? 'Choose the listing type first'
                 : undefined

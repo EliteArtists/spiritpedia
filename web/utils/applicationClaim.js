@@ -88,3 +88,12 @@ export function likelyListings(profile, email, listings) {
   }
   return found.sort((a, b) => b.why.length - a.why.length).slice(0, 5);
 }
+
+// The listing to choose by itself (owner, 1 Dec 2026, after Cynthia
+// Abulafia): the one listing with exactly their sign-up email, if nobody
+// manages it and it isn't Spiritpedia's own. Two with that email, or none:
+// null, and the admin chooses.
+export function sameEmailListing(matches) {
+  const same = (matches || []).filter((m) => m.why?.includes('same email'));
+  return same.length === 1 && !same[0].verified && !same[0].official ? same[0] : null;
+}

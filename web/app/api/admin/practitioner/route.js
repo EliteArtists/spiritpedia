@@ -421,7 +421,7 @@ async function approvePublisher(supabase, { id, profile, name, email, publisherI
 async function approveAsClaim(supabase, { id, profile, email, healerSlug, fill }) {
   const { data: listing } = await supabase
     .from('healers')
-    .select('id, healer_slug, name, bio, image_urls, city, country, availability_type, official')
+    .select('id, healer_slug, name, entity_type, bio, image_urls, city, country, availability_type, official')
     .eq('healer_slug', healerSlug)
     .maybeSingle();
   if (!listing) return NextResponse.json({ error: 'listing_not_found', message: 'That listing doesn’t exist.' }, { status: 404 });
@@ -459,9 +459,14 @@ async function approveAsClaim(supabase, { id, profile, email, healerSlug, fill }
     if (logError) console.error('[approve as claim] change log failed:', logError.message);
   }
 
+  // An incomplete application (they pressed "Skip for now") can be a claim
+  // too (owner, 1 Dec 2026, after Cynthia Abulafia): the listing has the name
+  // and description. A person's account takes the listing's name when it has
+  // none, so My Account and the claim email can greet them.
+  const takenName = !(profile.full_name || '').trim() && listing.entity_type === 'individual' ? listing.name : null;
   const { error: linkError } = await supabase
     .from('user_profiles')
-    .update({ verification_status: 'approved', linked_healer_slug: healerSlug })
+    .update({ verification_status: 'approved', linked_healer_slug: healerSlug, ...(takenName ? { full_name: takenName } : {}) })
     .eq('id', id);
   if (linkError) {
     return NextResponse.json(
@@ -486,7 +491,7 @@ async function approveAsClaim(supabase, { id, profile, email, healerSlug, fill }
     userId: id,
     listingRef: healerSlug,
     email,
-    fullName: profile.full_name,
+    fullName: profile.full_name || takenName,
     listingName: listing.name,
   });
   return NextResponse.json({

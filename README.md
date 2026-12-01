@@ -42,6 +42,10 @@ points to.
   the admin, lock the listing, stop the journey, log it).
 
 **Recent decisions (newest first)**
+- 1 Dec (after Cynthia Abulafia): an incomplete application can be **approved as a
+  claim** of an existing listing; a new listing stays blocked until it's finished. The
+  listing with exactly their sign-up email is chosen by itself ("Same email as the
+  listing: approve as a claim"; `sameEmailListing` in `utils/applicationClaim.js`).
 - 30 Nov (after Asha Carolyn Young's course): who approved an owner's item is recorded,
   and the listing's Change log shows what its owner added, changed and removed
   (0058, `utils/ownerLog.js`); Admin → Content tags those items **Added by the owner**.

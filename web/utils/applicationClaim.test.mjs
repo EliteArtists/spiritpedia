@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { countryName, fillFromApplication, likelyListings } from './applicationClaim.js';
+import { countryName, fillFromApplication, likelyListings, sameEmailListing } from './applicationClaim.js';
 
 const APPLICATION = {
   full_name: 'Flying Cloud Zen',
@@ -57,4 +57,16 @@ test('Flying Cloud Zen is found by its website and name, and by a gmail address 
   assert.deepEqual(likelyListings({}, 'office@flyingcloudzen.org', [LISTING])[0].why, ['email on the same domain']);
   assert.deepEqual(likelyListings({ full_name: 'The Flying Cloud Zen Community' }, null, [LISTING])[0].why, ['same name']);
   assert.deepEqual(likelyListings({}, 'someone@gmail.com', others), []);
+});
+
+test('an incomplete application with the listing’s exact email: that listing, chosen by itself', () => {
+  const listing = { healer_slug: 'cynthia-abulafia', name: 'Cynthia Abulafia', contact_email: 'Cynthia.Abulafia@gmail.com', verified: false };
+  const matches = likelyListings({}, 'cynthia.abulafia@gmail.com', [listing, { healer_slug: 'someone', name: 'Someone', contact_email: 'x@gmail.com' }]);
+  assert.equal(sameEmailListing(matches)?.healer_slug, 'cynthia-abulafia');
+  // Nothing to fill from an empty application, so the listing stays as it is.
+  assert.deepEqual(fillFromApplication({ user_type: 'practitioner' }, listing), {});
+  assert.equal(sameEmailListing([{ ...matches[0], verified: true }]), null);
+  assert.equal(sameEmailListing([{ ...matches[0], official: true }]), null);
+  assert.equal(sameEmailListing([matches[0], { ...matches[0], healer_slug: 'twin' }]), null);
+  assert.equal(sameEmailListing([{ ...matches[0], why: ['same name'] }]), null);
 });
