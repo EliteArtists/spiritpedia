@@ -11,15 +11,43 @@ email work, migrations 0024–0026, Inbox-only approval, no ✦; then the Fireba
 move to love@spiritpedia.co, builds 23 and 24, and Android made ready for
 Google Play), and again on 28 October 2026 (For You, co-authors, the
 broken-image routine, builds 25–27, the store status and the open jobs below),
-and on 30 October 2026 (the release plan, stale lines tidied), and for the
-end-of-session handover on 19 November 2026 (**start with "Start here" just
-below**), checked against the code, not memory. Where it
+and on 30 October 2026 (the release plan, stale lines tidied), for the
+end-of-session handover on 19 November 2026, and after the disk clean-up on
+2 December 2026 (**start with "Start here" just below**), checked against the
+code, not memory. Where it
 and the code disagree, the code is right and this file should be fixed.
 
-## Start here (handover, 19 Nov 2026)
+## Start here (handover, 19 Nov 2026; updated 2 Dec 2026)
 
 A new session can pick up from this section alone; the detail is in the sections it
 points to.
+
+**First, after the 2 Dec 2026 clean-up** (the Mac froze with the disk full): the
+reinstallable folders were removed, so before working on the website or the app run
+`cd web && npm ci`, and `cd app && flutter pub get` (then `cd ios && pod install` before
+an iOS build). Full list: §22, "After a clean-up". Nothing in git, `docs/`, `supabase/`,
+the env files, `~/.secrets` or the release builds was touched.
+
+**Where things stand on 2 Dec 2026**
+- **Done and live:**
+  - **0058**, on dev and live. Who approved an owner's submission is recorded, and the
+    listing's Change log shows what its owner added, changed and removed. Checked on
+    Asha Carolyn Young's listing.
+  - **Asha's course** "Quantum-Touch Level 1" is live. Her removed workshop can't come
+    back, and the card shows **$350**.
+  - **Cynthia Abulafia** (incomplete application, same email as her listing) was
+    approved as a claim on 1 Dec. Her listing is claimed and its journey stopped.
+  - **D14 reminder:** the first one went to alcircle@gmail.com at 09:00 on 2 Dec.
+  - **Sitemap:** `/sitemap.xml` is an index of pieces, rebuilt hourly.
+- **In progress, nothing to do yet:**
+  - the first **email 2s are due 8 Dec** (the daily 08:00 job);
+  - BSWA's answer on the three monks' listings;
+  - Andrea Kennedy's remaining items (Open items below).
+- **Next:**
+  - app **1.0.3**: deep links, the claim button on listing screens, and the card price
+    badge;
+  - the owner's daily routine (§20): broken images, then up to 50 journeys;
+  - night sprints stay paused.
 
 **Where things are**
 - **App 1.0.2 (build 29) is live on the App Store and Google Play** (18 Nov 2026), and
@@ -2208,6 +2236,15 @@ The development Mac has run out of both.
   deleted, and both simulators erased (the iPhone 18 Pro and the iPad Pro 13;
   they rebuild their iOS data, about 4 GB each, on first boot): 18 GB free.
 - **30 October 2026:** about **36 GB free**.
+- **2 December 2026:** the Mac froze with the disk full. The main cause: **Chrome's
+  temporary copies of itself** (`/private/var/folders/…/X/com.google.Chrome.code_sign_clone`,
+  14 of them, listed as 2 GB each). Chrome makes one each time it starts and removes it
+  on a clean exit; headless Chrome used for testing and stopped with `pkill` left them
+  behind. Close a test Chrome with a clean quit, and check that folder when space
+  vanishes. Also removed: `~/Library/Caches` (except running apps' and Apple's),
+  `web/.next`, `web/node_modules`, the npm and pub caches, unavailable simulators,
+  Claude Code scratchpads and the Bin. Free space: 4.9 GB → **14 GB**
+  (`docs/reports/2026-12-02-disk-cleanup.md`, with what still waits for the owner's OK). Reinstall: §22, "After a clean-up".
 - **18 November 2026:** down to 3.8 GB, then **33 GB free**. The owner's standing safe
   list (all regenerable): Xcode DerivedData, old iOS DeviceSupport, unavailable
   simulators, CoreSimulator caches (`/Library/Developer/CoreSimulator/Caches/dyld` is
@@ -3533,6 +3570,8 @@ is needed only for the jobs in §21.3.
 | **Website deploys** | each push to `main` that changes `web/` | Vercel → `spiritpedia-e58y` → **Deployments** (Ready) |
 
 On every cron, **401** means the secret is wrong and **503** means it is unset on Vercel.
+Last checked 2 Dec 2026: account emails sent the first D14 reminder at 09:00 that day;
+the approved claims (Cynthia Abulafia, 1 Dec) stopped their journeys.
 Last checked 19 Nov 2026: image audit ran 07:01 that day with no error; account emails
 last sent 09:00 on 17 Nov; push last sent 10:05 on 17 Nov (an hourly run); the webhook
 has reported on all 51 outreach emails sent (6 bounced); no journey email is overdue.
@@ -3576,6 +3615,8 @@ The detail of every screen is in the admin guide (Admin → **Help**, `web/docs/
   beyond the admin's Fix buttons (`scripts/fix-images.mjs`).
 - **Code changes** to the website (a push deploys) or the app, and the reports in
   `docs/reports/`.
+- **Disk:** when the disk fills, the owner's safe list is in §13, and the reinstall steps
+  are in §22, "After a clean-up".
 
 ## 22. Restore on a new Mac
 
@@ -3646,5 +3687,24 @@ Firebase app settings (`app/lib/core/firebase/options_*.dart`, in git), Supabase
    `app/build/ios-release/` and `app/build/android-release/`, and the "Xcode archives"
    folders into `~/Library/Developer/Xcode/Archives/`.
 8. Store builds only through `app/tool/build_release.sh` (§12.5).
+
+### After a clean-up (this Mac, 2 Dec 2026)
+
+These were removed to free space. Each one comes back by itself or with one command:
+
+| Removed | How it comes back |
+| :--- | :--- |
+| `web/node_modules` | `cd web && npm ci` (before `npm test`, `npm run dev` or a build) |
+| `web/.next` | made again by `npm run dev` or `npx next build` |
+| npm cache (`~/.npm`) | filled again by `npm ci` (needs the network) |
+| pub cache (`~/.pub-cache`) | `cd app && flutter pub get` |
+| CocoaPods (none were cached) | `cd app/ios && pod install` before an iOS build |
+| Gradle (`~/.gradle`, already empty) | the next Android build downloads about 3.5 GB |
+| `~/Library/Caches` | each app rebuilds its own |
+| unavailable simulators | not needed; the iOS 18.2 runtime and the Android emulator are kept |
+
+Kept, always: `~/.secrets`, the env files, `app/config/*.json`, `app/build/ios-release/`
+and `android-release/`, Xcode's Archives, `docs/`, `supabase/` and git. Never run
+`flutter clean` in `main`.
 
 Made with love in Tavira 💫

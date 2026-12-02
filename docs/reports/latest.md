@@ -1,69 +1,86 @@
-# An incomplete application that's really an existing listing — 1 Dec 2026
+# Disk clean-up after the Mac froze — 2 Dec 2026
 
-You asked about Cynthia Abulafia: cynthia.abulafia@gmail.com signed up as a practitioner
-and pressed "Skip for now", but that's the address on her listing, Cynthia Abulafia. All
-three are done and on the website, ready for you to approve her.
+**Free space: 4.9 GB before, 14 GB after** (`df -h /`: 228 GB disk, 14 GB available,
+53% used). Nothing you listed as "never delete" was touched. The project is ready to
+restart once the website's packages are reinstalled (below).
 
-## What I found (live, read only)
+## What filled the disk
 
-- **Her application:** waiting, with no name or description, so Admin treated it as
-  incomplete. The Listing choice was greyed out, which is why you couldn't choose her listing.
-- **Her listing:** not claimed yet, and its email is exactly the one she signed up with.
-- **Her outreach journey:** running, started today at 10:24.
-- **The "finish your listing" reminder:** nothing sent yet. It would have gone on 4 Dec.
+**Leftover temporary copies of Chrome**, in macOS's temporary folder
+(`/private/var/folders/…/X/com.google.Chrome.code_sign_clone`).
 
-## What changed
+- **How they're made:** Chrome makes one each time it starts and removes it when it
+  quits normally.
+- **Why they stayed:** the test browser I started for checks on the dev website was
+  stopped abruptly, so its copies stayed: 14 of them since 1 Nov.
+- **How much space:** each one is listed as 2.1 GB, but they share most of their space
+  with Chrome itself. Removing all 14 freed about 3.6 GB.
+- **From now on:** I close the test browser properly and check that folder afterwards.
+  This is saved in my notes and in README §13.
 
-1. **An incomplete application can be approved as a claim.**
-   - **What you can do now:** choose her listing under **Listing** and press **Approve as
-     a claim**.
-   - **Name and description:** they come from the listing, and the listing is left as it is,
-     since her application has nothing to add.
-   - **Still blocked:** **Create a new listing** stays greyed out until the application is
-     finished. It now reads "Create a new listing (needs a name and description)".
-   - **Her account's name:** an account with no name takes the listing's name, for a person
-     only. So her account and her email greet her as Cynthia.
-2. **The same email chooses the listing by itself.**
-   - **When:** she signed up with exactly the listing's email, and nobody manages that
-     listing.
-   - **What you see:** that listing is already chosen, with a green line: **"Same email as
-     the listing: approve as a claim"**.
-   - **When you choose:** two listings with that email, or one already claimed. Then
-     nothing is chosen.
-3. **Approving stops the journey and the reminder.**
-   - **The journey:** it stops ("claimed").
-   - **The reminder:** it only goes to applications still waiting, so it won't go.
-   - **What she gets:** "Your claim to Cynthia Abulafia is approved" and the notification
-     in the app.
+## Removed (all of it rebuilds itself)
 
-   This part needed no new code. I checked it on dev.
+| What | About | Comes back with |
+| :--- | ---: | :--- |
+| Chrome's leftover copies (none in use, Chrome not running) | 3.6 GB | Chrome, when needed |
+| `~/Library/Caches`, apart from the running apps' caches (VS Code, Xcode, the Claude app, Claude Code) and Apple's own small ones | 2.3 GB | each app |
+| npm cache (`~/.npm`) | 1.7 GB | `npm ci` |
+| pub (Flutter) cache (`~/.pub-cache`) | 0.8 GB | `flutter pub get` |
+| `web/node_modules` and `web/.next` | 0.5 GB | `npm ci`, then a build or `npm run dev` |
+| Homebrew's cache, unavailable simulators, my scratchpads, the Bin, and the ChatGPT installer in Downloads | small | not needed |
 
-## Checked on dev
+**Nothing to remove:**
 
-I set up the same case on a dev listing, with a test account (plus-address) and a running
-journey:
+- **Already empty:** Xcode DerivedData, iOS DeviceSupport, Gradle and CocoaPods.
+- **Kept:** `app/build` holds only the release folders.
 
-- **The Inbox:** it showed the incomplete notice and the green line, with the listing
-  already chosen. "Create a new listing" was greyed out and **Approve as a claim** could be
-  pressed.
-- **Approving:** the account was approved, linked and given the listing's name, and the
-  listing showed as claimed. The journey stopped as "claimed", and Admin → Claims had the
-  record.
-- **The daily email run:** no reminder.
-- **Cleanup:** all test data is removed, and the dev listing's email and claimed state are
-  back as they were.
+A few npm cache files belong to the Mac's administrator account, so I couldn't remove
+them. They're small and harmless.
 
-## Also done
+## Kept, as you said
 
-- **Disk:** I removed the caches you named: the website's local build cache (`web/.next`),
-  my scratchpad's bulk, and the ChatGPT, Codex and Atlas caches. **4.3 GB free** after.
-  VS Code was running, so its ShipIt cache was left.
-- **Yesterday's dev cleanup:** dev answered again today. The 0058 test owner and its data
-  are removed, so jeffrey-chand on dev is no longer claimed.
-- **Checks:** 291 web tests pass, one of them new. The build passes, with no new lint
-  problems.
+- `~/.secrets` and the env files;
+- `app/config/*.json`;
+- the release builds (`app/build/ios-release`, `android-release`) and Xcode's Archives
+  (1.7 GB);
+- `docs/`, `supabase/` and git;
+- Documents, Desktop, Photos, Movies and Downloads.
 
-## For you
+`flutter clean` was not run.
 
-**Cynthia's approval.** Open her application in the Inbox and press **Approve as a claim**.
-That sends her the claim approved email.
+## Waiting for your yes (over 1 GB, not on your list)
+
+| What | Size | What it is | Backed up? |
+| :--- | ---: | :--- | :--- |
+| **Old VS Code extension copies** (`~/.vscode/extensions`) | **10.6 GB** | 31 older versions that VS Code has already marked obsolete, mostly 7 old ChatGPT extensions of about 1 GB each and 11 old Claude Code ones. **Simplest:** quit VS Code and open it again, and it removes them itself. Or I delete them with your yes. | Not needed: the current versions stay |
+| **VS Code's downloaded extension installers** (`~/Library/Application Support/Code/CachedExtensionVSIXs`) | 4.8 GB | Copies of installers VS Code keeps. Safe to delete with VS Code quit. | Not needed |
+| **Claude app's virtual machine** (`~/Library/Application Support/Claude/vm_bundles`) | 13 GB | The Claude desktop app's sandbox for running tasks. It downloads again if needed. The Claude app is running now. | Not needed (re-downloads) |
+| **Codex** (`~/.codex/sessions` 1.5 GB, `~/.cache/codex-runtimes` 1.6 GB) | 3.1 GB | Codex's saved conversations, and its downloaded tools | Conversations: not backed up |
+| **Android emulator** (`~/.android/avd`) and its system image (`~/Library/Android/sdk/system-images`) | 6.1 + 3.1 GB | The Pixel 8 test phone. Kept on purpose on 18 Nov. | Not needed (Android Studio rebuilds it) |
+| **Chrome's own profile** (`~/Library/Application Support/Google/Chrome`) | 7.4 GB | Your Chrome: sign-ins, history, bookmarks. **I'd leave it.** | Chrome Sync, if it's on |
+| **Claude Code history** (`~/.claude/projects`) | 2.7 GB | Past session records and my memory notes. **I'd leave it.** | No |
+
+In Downloads (under 1 GB, so just for you to know): **"Unconfirmed 550049.crdownload"**
+(516 MB, 30 Nov). It's a download that never finished, and I left it.
+
+**My suggestion:** restarting VS Code alone should free about 10 GB. Restart it, and say
+yes to the installers (4.8 GB) and the Claude virtual machine (13 GB), and you'd be
+near 40 GB free.
+
+## To pick the project up again
+
+- **Website:** `cd web && npm ci`, then work as usual.
+- **App:** `cd app && flutter pub get`, then `cd ios && pod install` before an iOS build.
+- **Details:** all in README "Start here" and §22, "After a clean-up".
+
+## Where things stand (live, read on 2 Dec)
+
+- **Cynthia Abulafia:** approved as a claim. Her listing is claimed and her journey
+  stopped ("claimed").
+- **Asha Carolyn Young:** her course "Quantum-Touch Level 1" is live.
+- **0058:** on dev and live.
+- **The D14 reminder:** it went to alcircle@gmail.com at 09:00 today, its first send.
+- **The sitemap:** an index of pieces, rebuilt hourly.
+- **Next:** the first email 2s on 8 Dec, then app 1.0.3. Night sprints stay paused.
+
+README "Start here", §13, §21 and §22 are updated.
