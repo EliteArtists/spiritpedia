@@ -84,3 +84,5 @@ near 40 GB free.
 - **Next:** the first email 2s on 8 Dec, then app 1.0.3. Night sprints stay paused.
 
 README "Start here", §13, §21 and §22 are updated.
+
+**Later on 2 Dec, with your yes:** removed 30 of VS Code's 31 obsolete extension copies, its saved installers, Codex's sessions and runtimes, and the unfinished download, so free space went from 14 to **32 GB**. One obsolete copy (an old ChatGPT extension, 1 GB) was kept because a Codex process was still running from it, and every current extension stays, Claude Code's included. Still to do: the Claude app's virtual machine (13 GB), once you've quit the Claude app.
