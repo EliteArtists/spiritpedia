@@ -2255,6 +2255,24 @@ The development Mac has run out of both.
   purpose:** the iOS 18.2 runtime (older-iOS testing), the Android emulator and NDK.
   **Never run `flutter clean` in `main`:** it deletes `app/build`, the release folders
   with it. Report: `docs/reports/2026-11-18-release-1.0.2-and-disk.md`.
+- **Morning check (owner, 2 Dec 2026):** every morning starts with `df -h /` (§20).
+  Under 20 GB, measure these folders, compare them with the baseline, say what has grown,
+  and suggest what's safe to clear (the safe list above and the 2 Dec notes). Baseline
+  after the 2 Dec clean-up (45 GB free):
+
+  | Folder | 2 Dec 2026 | Safe to clear? |
+  | :--- | ---: | :--- |
+  | `/private/var/folders/*/*/X/com.google.Chrome.code_sign_clone` | 0 | Yes, with Chrome quit (leftover copies) |
+  | `~/Library/Caches` | 0.3 GB | Yes, apart from running apps' |
+  | `~/.npm`, `~/.pub-cache`, `~/.gradle`, CocoaPods | about 0 | Yes (reinstall: §22) |
+  | `web/.next`, `web/node_modules` | 0 | Yes (`npm ci`) |
+  | `app/build` (apart from `ios-release`, `android-release`) | 0 | Yes; never `flutter clean` |
+  | Xcode `DerivedData`, simulators | 0, 35 MB | Yes (`xcrun simctl delete unavailable`) |
+  | `~/.vscode/extensions` | 2.7 GB | Only versions in its `.obsolete` file not in use |
+  | `~/Library/Application Support/Code/CachedExtensionVSIXs` | 0 | Yes |
+  | `~/Library/Application Support/Claude/vm_bundles` | 0 | Yes, with the Claude app quit |
+  | `~/.android/avd`, `~/Library/Android/sdk` | 6.1, 8.5 GB | Ask (kept on purpose) |
+  | Chrome profile, `~/.claude`, Xcode Archives | 7.4, 2.8, 1.7 GB | No |
 
 ---
 
@@ -3467,7 +3485,12 @@ The shared finding and testing code is `scripts/lib/images.mjs`, also used by
 **From 18 Nov 2026 (owner): the routine below is changed.**
 - **Night sprints are PAUSED** until every current listing has been contacted. "Start the
   night sprint" waits until the owner lifts the pause.
-- **Each morning, first job:** fix the broken images in the admin Inbox (§19), then report.
+- **Each morning, before anything else: free disk space** (owner, 2 Dec 2026, after the
+  Mac froze with the disk full). Show `df -h /`. **Under 20 GB:** measure the folders in
+  §13's baseline table, say what has grown since then, and suggest what's safe to clear
+  from §13's safe list. Clear nothing outside the owner's standing safe list without a
+  yes. Nothing over 1 GB outside it goes without asking first.
+- **Then, first job:** fix the broken images in the admin Inbox (§19), then report.
 - **The owner starts up to 50 outreach journeys a day, by hand**, from Admin → Outreach →
   **Up next**: every listing with an email that has never been contacted, organisations and
   schools first, then practitioners (by tier, then name), then channels, apps and
@@ -3493,7 +3516,8 @@ anything that needs the owner goes under "For you to decide". The report goes in
   (migration 0045). It copies the held plans, listings on dev only, the §18.7 retry list
   and the sprint reports into the admin, replacing the last sync.
 
-**MORNING, first job: the broken images.** Fix every broken image in the admin Inbox
+**MORNING, before anything else: free disk space** (`df -h /`; under 20 GB, what's
+grown and what's safe to clear, as above and §13). **Then the broken images.** Fix every broken image in the admin Inbox
 (§19), then report. Then the owner's decisions on the night's report; after acting on
 them (plans dropped, holds lifted, inserts), run `node scripts/ops-sync.mjs --env live`
 again so Admin → Ops matches the repo.
